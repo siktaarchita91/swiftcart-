@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SwiftCart — Online Shopping for Everything</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+  <!-- Animate.css for simple CSS animations -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet" />
+
+  <style>
+    :root {
+      --sc-primary: #2874f0; /* Flipkart-ish blue */
+      --sc-primary-dark: #1f5ec0;
+      --sc-accent: #ffdf00; /* warm yellow */
+      --sc-light: #f7f9fc;
+      --sc-muted: #6c757d;
+    }
+
+    body { background: var(--sc-light); }
+
+    /* Top Nav */
+    .sc-nav {
+      background: var(--sc-primary);
+    }
+
+    .sc-brand {
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    .sc-search input {
+      border: none;
+      border-radius: .5rem 0 0 .5rem;
+    }
+
+    .sc-search .btn {
+      border-radius: 0 .5rem .5rem 0;
+      background: var(--sc-accent);
+      color: #000;
+      border: none;
+      font-weight: 600;
+    }
+
+    .nav-pills .nav-link.category {
+      color: #333;
+      background: #fff;
+      border-radius: 999px;
+      margin-right: .5rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,.06);
+      transition: transform .2s ease, box-shadow .2s ease;
+      white-space: nowrap;
+    }
+    .nav-pills .nav-link.category:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.12); }
+
+    /* Hero */
+    .hero .carousel-item { height: 360px; }
+    .hero .carousel-item img { object-fit: cover; height: 100%; filter: contrast(1.05) saturate(1.05); }
+    .hero .badge-sale { background: var(--sc-accent); color: #000; font-weight: 700; }
+
+    /* Cards */
+    .product-card { transition: transform .2s ease, box-shadow .2s ease; border: none; }
+    .product-card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px rgba(0,0,0,.12); }
+    .product-card .price { color: #2a7; font-weight: 700; }
+    .product-card .strike { color: #888; text-decoration: line-through; font-weight: 500; }
+    .wish { position: absolute; top: .5rem; right: .5rem; background: rgba(255,255,255,.9); border-radius: 999px; padding: .4rem .55rem; }
+
+    /* Countdown */
+    .countdown {
+      font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: .5px;
+    }
+
+    /* Banners */
+    .promo-banner { background: linear-gradient(135deg, var(--sc-primary) 0%, var(--sc-primary-dark) 100%); color: #fff; border-radius: 1rem; }
+    .floaty { animation: floaty 3s ease-in-out infinite; }
+    @keyframes floaty { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
+
+    /* Sticky shrink nav */
+    .shrink .navbar { padding-top: .2rem !important; padding-bottom: .2rem !important; transition: padding .2s ease; }
+
+    /* Back to top */
+    #backToTop { position: fixed; bottom: 24px; right: 24px; display: none; }
+
+    /* Footer */
+    .footer { background: #111; color: #ddd; }
+    .footer a { color: #aaa; text-decoration: none; }
+    .footer a:hover { color: #fff; }
+  </style>
+</head>
+<body>
+  <!-- Top Bar / Navbar -->
+  <div id="navWrap" class="sc-nav sticky-top shadow-sm">
+    <nav class="navbar navbar-expand-lg navbar-dark container py-2">
+      <a class="navbar-brand d-flex align-items-center" href="#">
+        <i class="bi bi-bag-check-fill me-2"></i>
+        <span class="sc-brand">SwiftCart</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="mainNav">
+        <form class="ms-lg-4 flex-grow-1 sc-search d-flex my-3 my-lg-0" role="search">
+          <input class="form-control" type="search" placeholder="Search for products, brands and more" aria-label="Search" />
+          <button class="btn px-3" type="submit"><i class="bi bi-search"></i></button>
+        </form>
+
+        <ul class="navbar-nav ms-lg-3 align-items-lg-center">
+          <li class="nav-item me-lg-2">
+            <button class="btn btn-light btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#loginModal">
+              <i class="bi bi-person me-1"></i> Login
+            </button>
+          </li>
+          <li class="nav-item me-lg-2">
+            <a class="nav-link" href="#" data-bs-toggle="offcanvas" data-bs-target="#cartCanvas" aria-controls="cartCanvas">
+              <i class="bi bi-cart3"></i>
+              <span class="badge text-bg-warning ms-1" id="cartCount">0</span>
+            </a>
+          </li>
+          <li class="nav-item"><a class="nav-link" href="#">Become a Seller</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <!-- Categories Row -->
+    <div class="container pb-2">
+      <ul class="nav nav-pills overflow-auto flex-nowrap py-2">
+        <li class="nav-item"><a class="nav-link category active" href="#deals">Deals</a></li>
+        <li class="nav-item"><a class="nav-link category" href="#mobiles">Mobiles</a></li>
+        <li class="nav-item"><a class="nav-link category" href="#electronics">Electronics</a></li>
+        <li class="nav-item"><a class="nav-link category" href="#fashion">Fashion</a></li>
+        <li class="nav-item"><a class="nav-link category" href="#appliances">Appliances</a></li>
+        <li class="nav-item"><a class="nav-link category" href="#beauty">Beauty</a></li>
+        <li class="nav-item"><a class="nav-link category" href="#home">Home & Kitchen</a></li>
+        <li class="nav-item"><a class="nav-link category" href="#toys">Toys & Baby</a></li>
+        <li class="nav-item"><a class="nav-link category" href="#sports">Sports</a></li>
+        <li class="nav-item"><a class="nav-link category" href="#grocery">Grocery</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Hero Carousel -->
+  <section class="hero container my-3">
+    <div id="heroCarousel" class="carousel slide rounded-4 overflow-hidden shadow-sm" data-bs-ride="carousel">
+      <div class="carousel-inner">
+        <div class="carousel-item active">
+          <img src="https://images.unsplash.com/photo-1512436991641-6745cdb1723f?q=80&w=1600&auto=format&fit=crop" class="w-100" alt="Big Billion Days" />
+          <div class="carousel-caption text-start">
+            <span class="badge badge-sale mb-2 px-3 py-2 rounded-pill">Mega Sale</span>
+            <h2 class="fw-bold">Festival Kickoff Deals</h2>
+            <p>Extra 10% off with bank cards • Free delivery*</p>
+            <a href="#deals" class="btn btn-warning btn-lg fw-semibold">Shop Now</a>
+          </div>
+        </div>
+        <div class="carousel-item">
+          <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?q=80&w=1600&auto=format&fit=crop" class="w-100" alt="Smartphones" />
+          <div class="carousel-caption">
+            <h2 class="fw-bold">Flagship Phones</h2>
+            <p>Exchange bonus • No cost EMI</p>
+            <a href="#mobiles" class="btn btn-light btn-lg fw-semibold text-dark">Explore</a>
+          </div>
+        </div>
+        <div class="carousel-item">
+          <img src="https://images.unsplash.com/photo-1512935702901-47f2b2db94f2?q=80&w=1600&auto=format&fit=crop" class="w-100" alt="Appliances" />
+          <div class="carousel-caption text-end">
+            <h2 class="fw-bold">Home Appliances Bonanza</h2>
+            <p>Up to 60% off • Assured warranty</p>
+            <a href="#appliances" class="btn btn-primary btn-lg fw-semibold">Grab Deals</a>
+          </div>
+        </div>
+      </div>
+      <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev"><span class="carousel-control-prev-icon"></span></button>
+      <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next"><span class="carousel-control-next-icon"></span></button>
+    </div>
+  </section>
+
+  <!-- Promo Banner -->
+  <div class="container mb-4">
+    <div class="p-4 p-md-5 promo-banner d-flex align-items-center justify-content-between overflow-hidden shadow-sm">
+      <div>
+        <h3 class="mb-1">Super Saver Hours</h3>
+        <p class="mb-0">Extra 5% off via SwiftPay • 7–10 PM</p>
+      </div>
+      <i class="bi bi-lightning-charge-fill display-5 floaty"></i>
+    </div>
+  </div>
+
+  <!-- Deals of the Day -->
+  <section id="deals" class="container mb-5">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h4 class="m-0">Deals of the Day</h4>
+      <div class="countdown text-danger" aria-live="polite">
+        Ends in <span id="dealTimer">--:--:--</span>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <!-- 6 deal cards -->
+      <div class="col-6 col-md-4 col-lg-2">
+        <div class="card product-card h-100 position-relative animate_animated animate_fadeInUp">
+          <button class="btn wish" aria-label="Add to wishlist"><i class="bi bi-heart"></i></button>
+          <img src="https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?q=80&w=800&auto=format&fit=crop" class="card-img-top" alt="Headphones" />
+          <div class="card-body">
+            <h6 class="card-title">Wireless Headphones</h6>
+            <div class="d-flex align-items-baseline gap-2">
+              <span class="price">₹1,999</span>
+              <span class="strike">₹3,999</span>
+            </div>
+            <button class="btn btn-primary w-100 mt-2 addToCart" data-name="Headphones" data-price="1999"><i class="bi bi-cart-plus me-1"></i>Add to Cart</button>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <div class="card product-card h-100 position-relative animate_animated animate_fadeInUp" style="animation-delay:.05s">
+          <button class="btn wish" aria-label="Add to wishlist"><i class="bi bi-heart"></i></button>
+          <img src="https://images.unsplash.com/photo-1517336714731-489689fd1ca8?q=80&w=800&auto=format&fit=crop" class="card-img-top" alt="Laptop" />
+          <div class="card-body">
+            <h6 class="card-title">Slim Laptop 14"</h6>
+            <div class="d-flex align-items-baseline gap-2">
+              <span class="price">₹49,990</span>
+              <span class="strike">₹64,990</span>
+            </div>
+            <button class="btn btn-primary w-100 mt-2 addToCart" data-name="Laptop" data-price="49990"><i class="bi bi-cart-plus me-1"></i>Add to Cart</button>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <div class="card product-card h-100 position-relative animate_animated animate_fadeInUp" style="animation-delay:.1s">
+          <button class="btn wish" aria-label="Add to wishlist"><i class="bi bi-heart"></i></button>
+          <img src="https://images.unsplash.com/photo-1512496015851-a90fb38ba796?q=80&w=800&auto=format&fit=crop" class="card-img-top" alt="Camera" />
+          <div class="card-body">
+            <h6 class="card-title">Mirrorless Camera</h6>
+            <div class="d-flex align-items-baseline gap-2">
+              <span class="price">₹35,990</span>
+              <span class="strike">₹44,990</span>
+            </div>
+            <button class="btn btn-primary w-100 mt-2 addToCart" data-name="Camera" data-price="35990"><i class="bi bi-cart-plus me-1"></i>Add to Cart</button>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <div class="card product-card h-100 position-relative animate_animated animate_fadeInUp" style="animation-delay:.15s">
+          <button class="btn wish" aria-label="Add to wishlist"><i class="bi bi-heart"></i></button>
+          <img src="https://images.unsplash.com/photo-1555685812-4b943f1cb0eb?q=80&w=800&auto=format&fit=crop" class="card-img-top" alt="Watch" />
+          <div class="card-body">
+            <h6 class="card-title">Smart Watch</h6>
+            <div class="d-flex align-items-baseline gap-2">
+              <span class="price">₹2,499</span>
+              <span class="strike">₹3,499</span>
+            </div>
+            <button class="btn btn-primary w-100 mt-2 addToCart" data-name="Smart Watch" data-price="2499"><i class="bi bi-cart-plus me-1"></i>Add to Cart</button>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <div class="card product-card h-100 position-relative animate_animated animate_fadeInUp" style="animation-delay:.2s">
+          <button class="btn wish" aria-label="Add to wishlist"><i class="bi bi-heart"></i></button>
+          <img src="https://images.unsplash.com/photo-1606811841689-23dfddce3e96?q=80&w=800&auto=format&fit=crop" class="card-img-top" alt="Shoes" />
+          <div class="card-body">
+            <h6 class="card-title">Running Shoes</h6>
+            <div class="d-flex align-items-baseline gap-2">
+              <span class="price">₹1,299</span>
+              <span class="strike">₹2,499</span>
+            </div>
+            <button class="btn btn-primary w-100 mt-2 addToCart" data-name="Shoes" data-price="1299"><i class="bi bi-cart-plus me-1"></i>Add to Cart</button>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <div class="card product-card h-100 position-relative animate_animated animate_fadeInUp" style="animation-delay:.25s">
+          <button class="btn wish" aria-label="Add to wishlist"><i class="bi bi-heart"></i></button>
+          <img src="https://images.unsplash.com/photo-1511988617509-a57c8a288659?q=80&w=800&auto=format&fit=crop" class="card-img-top" alt="Makeup" />
+          <div class="card-body">
+            <h6 class="card-title">Makeup Kit</h6>
+            <div class="d-flex align-items-baseline gap-2">
+              <span class="price">₹899</span>
+              <span class="strike">₹1,599</span>
+            </div>
+            <button class="btn btn-primary w-100 mt-2 addToCart" data-name="Makeup Kit" data-price="899"><i class="bi bi-cart-plus me-1"></i>Add to Cart</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Product Grids -->
+  <section id="mobiles" class="container mb-5">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h4 class="m-0">Top Smartphones</h4>
+      <a href="#" class="btn btn-outline-primary btn-sm">View All</a>
+    </div>
+    <div class="row g-3">
+      <!-- Repeatable product card -->
+      <div class="col-6 col-md-3">
+        <div class="card product-card h-100 position-relative">
+          <button class="btn wish" aria-label="Add to wishlist"><i class="bi bi-heart"></i></button>
+          <img src="https://images.unsplash.com/photo-1510552776732-01acc8294fd7?q=80&w=800&auto=format&fit=crop" class="card-img-top" alt="Phone" />
+          <div class="card-body">
+            <h6 class="card-title">SwiftPhone X (128GB)</h6>
+            <p class="mb-1 text-muted small">6.5" AMOLED • 5000mAh</p>
+            <div class="d-flex align-items-baseline gap-2">
+              <span class="price">₹24,999</span>
+              <span class="strike">₹29,999</span>
+            </div>
+            <div class="mt-2 d-flex gap-2">
+              <button class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left-right"></i> Compare</button>
+              <button class="btn btn-primary btn-sm addToCart" data-name="SwiftPhone X" data-price="24999"><i class="bi bi-cart-plus"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6 col-md-3">
+        <div class="card product-card h-100 position-relative">
+          <button class="btn wish" aria-label="Add to wishlist"><i class="bi bi-heart"></i></button>
+          <img src="https://images.unsplash.com/photo-1491933382434-500287f9b54b?q=80&w=800&auto=format&fit=crop" class="card-img-top" alt="Phone" />
+          <div class="card-body">
+            <h6 class="card-title">Nova Z 5G (256GB)</h6>
+            <p class="mb-1 text-muted small">120Hz • 67W Fast Charge</p>
+            <div class="d-flex align-items-baseline gap-2">
+              <span class="price">₹19,499</span>
+              <span class="strike">₹23,499</span>
+            </div>
+            <div class="mt-2 d-flex gap-2">
+              <button class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left-right"></i> Compare</button>
+              <button class="btn btn-primary btn-sm addToCart" data-name="Nova Z 5G" data-price="19499"><i class="bi bi-cart-plus"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6 col-md-3">
+        <div class="card product-card h-100 position-relative">
+          <button class="btn wish" aria-label="Add to wishlist"><i class="bi bi-heart"></i></button>
+          <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=800&auto=format&fit=crop" class="card-img-top" alt="Earbuds" />
+          <div class="card-body">
+            <h6 class="card-title">AirBuds Pro 2</h6>
+            <p class="mb-1 text-muted small">ANC • 30H Playtime</p>
+            <div class="d-flex align-items-baseline gap-2">
+              <span class="price">₹2,799</span>
+              <span class="strike">₹4,499</span>
+            </div>
+            <div class="mt-2 d-flex gap-2">
+              <button class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left-right"></i> Compare</button>
+              <button class="btn btn-primary btn-sm addToCart" data-name="AirBuds Pro 2" data-price="2799"><i class="bi bi-cart-plus"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6 col-md-3">
+        <div class="card product-card h-100 position-relative">
+          <button class="btn wish" aria-label="Add to wishlist"><i class="bi bi-heart"></i></button>
+          <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?q=80&w=800&auto=format&fit=crop" class="card-img-top" alt="Phone" />
+          <div class="card-body">
+            <h6 class="card-title">Peak One (512GB)</h6>
+            <p class="mb-1 text-muted small">Snapdragon • 8GB RAM</p>
+            <div class="d-flex align-items-baseline gap-2">
+              <span class="price">₹29,990</span>
+              <span class="strike">₹34,990</span>
+            </div>
+            <div class="mt-2 d-flex gap-2">
+              <button class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left-right"></i> Compare</button>
+              <button class="btn btn-primary btn-sm addToCart" data-name="Peak One" data-price="29990"><i class="bi bi-cart-plus"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Long Banner Row -->
+  <div class="container mb-5">
+    <div class="row g-3">
+      <div class="col-md-8">
+        <div class="p-4 rounded-4 shadow-sm bg-white d-flex align-items-center justify-content-between">
+          <div>
+            <h4 class="mb-1">Big Screen TVs</h4>
+            <p class="mb-2 text-muted">Starting ₹14,999 • Exchange Offers</p>
+            <a href="#electronics" class="btn btn-outline-primary btn-sm">Shop TVs</a>
+          </div>
+          <img class="img-fluid floaty" style="max-height: 120px" src="https://images.unsplash.com/photo-1517059224940-d4af9eec41e5?q=80&w=1200&auto=format&fit=crop" alt="TV" />
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="p-4 rounded-4 shadow-sm bg-white">
+          <h5 class="mb-1">Grocery Essentials</h5>
+          <p class="mb-2 text-muted">Free delivery on first order</p>
+          <a href="#grocery" class="btn btn-success btn-sm">Order Now</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Another Grid: Fashion -->
+  <section id="fashion" class="container mb-5">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h4 class="m-0">Trending Fashion</h4>
+      <a href="#" class="btn btn-outline-primary btn-sm">View All</a>
+    </div>
+    <div class="row g-3">
+      <div class="col-6 col-md-3">
+        <div class="card product-card h-100 position-relative">
+          <button class="btn wish" aria-label="Add to wishlist"><i class="bi bi-heart"></i></button>
+          <img src="https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=800&auto=format&fit=crop" class="card-img-top" alt="Jacket" />
+          <div class="card-body">
+            <h6 class="card-title">Denim Jacket</h6>
+            <div class="d-flex align-items-baseline gap-2">
+              <span class="price">₹1,499</span>
+              <span class="strike">₹2,999</span>
+            </div>
+            <button class="btn btn-primary w-100 mt-2 addToCart" data-name="Denim Jacket" data-price="1499"><i class="bi bi-cart-plus me-1"></i>Add to Cart</button>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card product-card h-100 position-relative">
+          <button class="btn wish" aria-label="Add to wishlist"><i class="bi bi-heart"></i></button>
+          <img src="https://images.unsplash.com/photo-1520975693416-35a7b2bf576f?q=80&w=800&auto=format&fit=crop" class="card-img-top" alt="Saree" />
+          <div class="card-body">
+            <h6 class="card-title">Silk Saree</h6>
+            <div class="d-flex align-items-baseline gap-2">
+              <span class="price">₹2,299</span>
+              <span class="strike">₹3,999</span>
+            </div>
+            <button class="btn btn-primary w-100 mt-2 addToCart" data-name="Silk Saree" data-price="2299"><i class="bi bi-cart-plus me-1"></i>Add to Cart</button>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card product-card h-100 position-relative">
+          <button class="btn wish" aria-label="Add to wishlist"><i class="bi bi-heart"></i></button>
+          <img src="https://images.unsplash.com/photo-1520975933223-cf2c1fbc9b80?q=80&w=800&auto=format&fit=crop" class="card-img-top" alt="T-shirt" />
+        <div class="card-body">
+            <h6 class="card-title">Graphic Tee</h6>
+            <div class="d-flex align-items-baseline gap-2">
+              <span class="price">₹499</span>
+              <span class="strike">₹899</span>
+            </div>
+            <button class="btn btn-primary w-100 mt-2 addToCart" data-name="Graphic Tee" data-price="499"><i class="bi bi-cart-plus me-1"></i>Add to Cart</button>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card product-card h-100 position-relative">
+          <button class="btn wish" aria-label="Add to wishlist"><i class="bi bi-heart"></i></button>
+          <img src="https://images.unsplash.com/photo-1503341455253-b2e723bb3dbb?q=80&w=800&auto=format&fit=crop" class="card-img-top" alt="Shoes" />
+          <div class="card-body">
+            <h6 class="card-title">Sneakers</h6>
+            <div class="d-flex align-items-baseline gap-2">
+              <span class="price">₹1,999</span>
+              <span class="strike">₹3,499</span>
+            </div>
+            <button class="btn btn-primary w-100 mt-2 addToCart" data-name="Sneakers" data-price="1999"><i class="bi bi-cart-plus me-1"></i>Add to Cart</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer mt-5 pt-5 pb-3">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-6 col-md-3">
+          <h6 class="text-uppercase text-white">About</h6>
+          <ul class="list-unstyled small">
+            <li><a href="#">Contact Us</a></li>
+            <li><a href="#">About SwiftCart</a></li>
+            <li><a href="#">Careers</a></li>
+            <li><a href="#">Press</a></li>
+          </ul>
+        </div>
+        <div class="col-6 col-md-3">
+          <h6 class="text-uppercase text-white">Help</h6>
+          <ul class="list-unstyled small">
+            <li><a href="#">Payments</a></li>
+            <li><a href="#">Shipping</a></li>
+            <li><a href="#">Cancellation & Returns</a></li>
+            <li><a href="#">FAQ</a></li>
+          </ul>
+        </div>
+        <div class="col-6 col-md-3">
+          <h6 class="text-uppercase text-white">Policy</h6>
+          <ul class="list-unstyled small">
+            <li><a href="#">Return Policy</a></li>
+            <li><a href="#">Security</a></li>
+            <li><a href="#">Privacy</a></li>
+            <li><a href="#">Sitemap</a></li>
+          </ul>
+        </div>
+        <div class="col-6 col-md-3">
+          <h6 class="text-uppercase text-white">Social</h6>
+          <div class="d-flex gap-3 fs-4">
+            <a href="#" aria-label="Twitter"><i class="bi bi-twitter-x"></i></a>
+            <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+            <a href="#" aria-label="YouTube"><i class="bi bi-youtube"></i></a>
+          </div>
+          <p class="small mt-3">© <span id="year"></span> SwiftCart. All rights reserved.</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Back to top -->
+  <button id="backToTop" class="btn btn-dark rounded-circle p-3" aria-label="Back to top"><i class="bi bi-arrow-up"></i></button>
+
+  <!-- Login Modal -->
+  <div class="modal fade" id="loginModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Login to SwiftCart</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form>
+            <div class="mb-3">
+              <label class="form-label">Email or Mobile</label>
+              <input type="email" class="form-control" placeholder="you@example.com" />
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Password</label>
+              <input type="password" class="form-control" placeholder="••••••••" />
+            </div>
+            <button class="btn btn-primary w-100">Login</button>
+          </form>
+        </div>
+        <div class="modal-footer justify-content-between">
+          <small class="text-muted">New to SwiftCart?</small>
+          <button class="btn btn-outline-secondary">Create Account</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offcanvas Cart -->
+  <div class="offcanvas offcanvas-end" tabindex="-1" id="cartCanvas" aria-labelledby="cartCanvasLabel">
+    <div class="offcanvas-header">
+      <h5 class="offcanvas-title" id="cartCanvasLabel"><i class="bi bi-cart3 me-2"></i>Your Cart</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column">
+      <ul class="list-group list-group-flush mb-3" id="cartItems"></ul>
+      <div class="mt-auto">
+        <div class="d-flex justify-content-between fw-bold mb-2">
+          <span>Total</span>
+          <span id="cartTotal">₹0</span>
+        </div>
+        <button class="btn btn-success w-100">Checkout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast (Add to Cart) -->
+  <div class="position-fixed bottom-0 start-50 translate-middle-x p-3" style="z-index: 1080">
+    <div id="cartToast" class="toast align-items-center" role="status" aria-live="polite" aria-atomic="true">
+      <div class="d-flex">
+        <div class="toast-body">
+          <i class="bi bi-check-circle-fill me-2"></i> Added to cart!
+        </div>
+        <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts: jQuery + Bootstrap -->
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    // Year
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Sticky shrink on scroll + back-to-top
+    const navWrap = document.getElementById('navWrap');
+    const backToTop = document.getElementById('backToTop');
+    window.addEventListener('scroll', () => {
+      const y = window.scrollY;
+      navWrap.classList.toggle('shrink', y > 10);
+      backToTop.style.display = y > 300 ? 'block' : 'none';
+    });
+    backToTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+    // Countdown (3 hours from page load)
+    (function countdown() {
+      const end = Date.now() + 3 * 60 * 60 * 1000; // 3 hours
+      const el = document.getElementById('dealTimer');
+      const t = setInterval(() => {
+        const diff = end - Date.now();
+        if (diff <= 0) { clearInterval(t); el.textContent = '00:00:00'; return; }
+        const h = String(Math.floor(diff / 3600000)).padStart(2, '0');
+        const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+        const s = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+        el.textContent = ${h}:${m}:${s};
+      }, 1000);
+    })();
+
+    // Mini Cart state
+    const cart = [];
+    function refreshCart() {
+      const list = $('#cartItems');
+      list.empty();
+      let total = 0;
+      cart.forEach((item, idx) => {
+        total += item.price;
+        list.append(`
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div>
+              <div class="fw-semibold">${item.name}</div>
+              <small class="text-muted">₹${item.price.toLocaleString()}</small>
+            </div>
+            <button class="btn btn-sm btn-outline-danger removeItem" data-idx="${idx}"><i class="bi bi-trash"></i></button>
+          </li>`);
+      });
+      $('#cartTotal').text('₹' + total.toLocaleString());
+      $('#cartCount').text(cart.length);
+    }
+
+    $(document).on('click', '.addToCart', function () {
+      const name = $(this).data('name');
+      const price = Number($(this).data('price')) || 0;
+      cart.push({ name, price });
+      refreshCart();
+
+      // Show toast
+      const toastEl = document.getElementById('cartToast');
+      const toast = new bootstrap.Toast(toastEl);
+      toast.show();
+    });
+
+    $(document).on('click', '.removeItem', function () {
+      const idx = Number($(this).data('idx'));
+      cart.splice(idx, 1);
+      refreshCart();
+    });
+
+    // Wishlist animation
+    $(document).on('click', '.wish', function () {
+      const icon = $(this).find('i');
+      icon.toggleClass('bi-heart bi-heart-fill text-danger');
+      $(this).addClass('animate_animated animate_bounce');
+      const self = this;
+      setTimeout(() => $(self).removeClass('animate_animated animate_bounce'), 600);
+    });
+
+    // Smooth scroll for category pills
+    document.querySelectorAll('.nav-link.category').forEach(a => {
+      a.addEventListener('click', (e) => {
+        if (a.getAttribute('href').startsWith('#')) {
+          e.preventDefault();
+          document.querySelector(a.getAttribute('href'))?.scrollIntoView({ behavior: 'smooth' });
+        }
+      });
+    });
+
+    // Animate on scroll: reveal cards
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('animate_animated','animate_fadeInUp');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.2 });
+    document.querySelectorAll('.product-card').forEach(el => observer.observe(el));
+  </script>
+</body>
+</html>
